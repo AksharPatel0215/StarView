@@ -125,3 +125,20 @@ npm run build
 Backend tests mock cloud services; they do not establish live provider availability. For the separate grounding evaluation, run `PYTHONPATH=. .venv/bin/python evals/evaluate_grounding.py --model deepseek-r1:7b` from `backend`. Inspect false accepts and false rejects separately; the small evaluation set is not a correctness guarantee.
 
 Neo4j storage, a hosted service, and additional database connectors are future work, not dependencies of this release.
+
+### Local launcher
+
+From the repository root run `bash Start.command` with Python 3.12, Node 24
+and MacTeX or TeX Live installed. Keep the terminal open. The launcher installs
+dependencies, downloads an optional Qwen2.5 0.5B Instruct GGUF (about 490 MB)
+from Hugging Face and opens http://127.0.0.1:5173/. It hides Gemini for this
+session and retains the normal Ollama preference. The manual startup above
+still supports Gemini. Open your existing notes folder after signing in.
+If a private Review2026 folder accompanies the launcher, it uses a separate
+local profile and registers that folder on first use.
+
+In Agent settings choose Local excerpts for offline keyword matching or
+Qwen local excerpts to let a local model select from matching passages.
+Both modes quote your current files with line references. They require
+matching terms in one passage, so try short questions. They cannot draft
+edits. If model setup fails, keyword matching remains available.

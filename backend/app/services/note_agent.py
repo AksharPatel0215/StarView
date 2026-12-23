@@ -5,6 +5,7 @@ import time
 import httpx
 from pathlib import Path
 from app.core.retrieval import NoteRetrieval
+from app.core.local_quotes import quotes, has_model
 from app.core.provider_http import post_with_retries
 from app.core.grounded_rag import grounded_answer,rerank
 from app.core.evidence import evidence_passages
@@ -29,6 +30,8 @@ def call_tool(root:Path,name:str,args:dict):
     raise ValueError('Unknown tool')
 
 def gemini_config():
+    if os.getenv("STARVIEW_LOCAL_ONLY") == "1":
+        return "", ""
     directory = Path(os.environ.get('STARVIEW_DATA_DIR', Path.home() / '.local' / 'share' / 'starview'))
     try:
         config = json.loads((directory / 'gemini.json').read_text())
@@ -40,7 +43,19 @@ def gemini_config():
         raise RuntimeError('Invalid Gemini model configuration')
     return key, model
 
+
 async def ollama_status():
+    status = await provider_status()
+    offline = ['Local excerpts']
+    if has_model():
+        offline.insert(0, 'Qwen local excerpts')
+    if not status['models'] or not status['available']:
+        status.update(available=True, default_model=offline[0], fast_model=offline[0], draft_model=offline[0])
+        status['message'] = 'Local excerpts are read-only. Select a chat model for drafts.'
+    status['models'] = [*status['models'], *offline]
+    return status
+
+async def provider_status():
     status = await local_ollama_status()
     key, model = gemini_config()
     if key:
@@ -125,6 +140,10 @@ async def ask(root, prompt, model='', current='', history=None):
         model=status.get('draft_model' if wants_changes or demanding else 'fast_model',status['default_model'])
     if model not in status['models']: raise ValueError('Choose an available model')
     retrieval=NoteRetrieval(root)
+    if model in ('Local excerpts', 'Qwen local excerpts'):
+        if wants_changes:
+            raise ValueError('Excerpt mode is read-only. Select a chat model to draft changes.')
+        return await quotes(retrieval, prompt, model)
     if not wants_changes:
         key,gemini_model=gemini_config()
         return await grounded_answer(retrieval,prompt,model,key if model==gemini_model else '',history)

@@ -18,3 +18,9 @@ token.key
 # Local environments and macOS metadata
 .venv/
 .DS_Store
+
+/Review2026/
+/local-model/model.gguf
+/private-data/
+/local-model/node_modules/
+/local-model/model.download
